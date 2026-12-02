@@ -10,9 +10,10 @@
 ### 2. Estrutura do Arquivo de Entrada (dados_tema_03.csv)
 
 - O arquivo fornecido para este tema contém 20 linhas de dados organizadas nas seguintes colunas:
- | Coluna 1 | Coluna 2 | Coluna 3 ($A_i$) |	Coluna 4 ($B_i$) |
- |----------|----------|------------------|------------------|
- | Lote_ID | Descricao_Carga | Valor_Faturado_RS (A_i) | Volume_Ocupado_m3 (B_i) |
+
+| Coluna 1 | Coluna 2 | Coluna 3 ($A_i$) |	Coluna 4 ($B_i$) |
+|----------|----------|------------------|------------------|
+| Lote_ID | Descricao_Carga | Valor_Faturado_RS (A_i) | Volume_Ocupado_m3 (B_i) |
 
 ### 3. Definição Matemática dos Objetivos
 

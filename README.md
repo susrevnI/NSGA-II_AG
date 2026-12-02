@@ -30,7 +30,7 @@
 ---
 
 ### Instalar dependências
-`$ pip install -r requirements`
+`$ pip install -r requirements.txt`
 
 ### Rodar algoritimo
 `$ python main.py`

@@ -1,54 +1,23 @@
-"""
-Tema 03 — Logística: Carregamento Eficiente de Cargas em Caminhão
-Implementação didática do NSGA-II para seleção binária multiobjetivo.
-
-Objetivos:
-    1. Maximizar o valor faturado (R$).
-    2. Minimizar o volume ocupado (m³).
-
-Como executar:
-    1. Instale as dependências: pip install pandas matplotlib
-    2. Coloque este arquivo na mesma pasta de dados_tema_03.csv.
-    3. Execute: python main.py
-
-Observação:
-    O enunciado não informa uma capacidade máxima para o caminhão.
-    Portanto, nenhuma restrição de capacidade é aplicada.
-"""
-
 from pathlib import Path
 import random
 import math
 import pandas as pd
 import matplotlib.pyplot as plt
 
-
-# ============================================================
-# 1. CONFIGURAÇÕES
-# ============================================================
-
 ARQUIVO_CSV = Path(__file__).resolve().parent / "tema03_carga_caminhao.csv"
 
 TAMANHO_POPULACAO = 80
 NUM_GERACOES = 100
 TAXA_CRUZAMENTO = 0.90
-TAXA_MUTACAO_GENE = None  # None = 1 / número de itens
-SEMENTE_RANDOMICA = 42    # Use None para resultados diferentes a cada execução
+TAXA_MUTACAO_GENE = None
+SEMENTE_RANDOMICA = 42
 
-# Não foi definida capacidade máxima no enunciado.
-# Por isso, o algoritmo não rejeita soluções por volume.
 CAPACIDADE_MAX = math.inf
 
 if SEMENTE_RANDOMICA is not None:
     random.seed(SEMENTE_RANDOMICA)
 
-
-# ============================================================
-# 2. CARREGAMENTO E VALIDAÇÃO DO CSV
-# ============================================================
-
 def carregar_dados(caminho):
-    """Carrega o CSV e padroniza os nomes das colunas esperadas."""
     if not caminho.exists():
         raise FileNotFoundError(
             f"Arquivo não encontrado: {caminho}\n"
@@ -58,7 +27,6 @@ def carregar_dados(caminho):
     dados = pd.read_csv(caminho)
     dados.columns = [col.strip() for col in dados.columns]
 
-    # Nomes informados no enunciado.
     aliases = {
         "Lote_ID": ["Lote_ID", "ID", "Id", "lote_id"],
         "Descricao_Carga": [
@@ -121,11 +89,6 @@ TAXA_MUTACAO = (
     else 1.0 / NUM_ITENS
 )
 
-
-# ============================================================
-# 3. REPRESENTAÇÃO E AVALIAÇÃO
-# ============================================================
-
 def criar_individuo(cromossomo=None):
     """Cria um indivíduo e calcula seus objetivos."""
     if cromossomo is None:
@@ -160,7 +123,6 @@ def avaliar(cromossomo):
         df.iloc[selecionados]["Valor_Faturado_RS (A_i)"].sum()
     )
 
-    # Mantido para permitir adicionar uma capacidade no futuro.
     if volume > CAPACIDADE_MAX:
         return math.inf, 0.0
 
@@ -169,11 +131,6 @@ def avaliar(cromossomo):
 
 def solucao_valida(individuo):
     return math.isfinite(individuo["fit"][0])
-
-
-# ============================================================
-# 4. DOMINÂNCIA DE PARETO
-# ============================================================
 
 def domina(a, b):
     """
@@ -191,11 +148,6 @@ def domina(a, b):
             or faturamento_a > faturamento_b
         )
     )
-
-
-# ============================================================
-# 5. FAST NON-DOMINATED SORTING
-# ============================================================
 
 def ordenar_frentes(populacao):
     """
@@ -237,7 +189,6 @@ def ordenar_frentes(populacao):
             frentes.append(proxima)
         indice += 1
 
-    # Soluções inválidas ficam sempre depois das válidas.
     for ind in invalidos:
         ind["rank"] = len(frentes) + 1
 
@@ -245,11 +196,6 @@ def ordenar_frentes(populacao):
         frentes.append(invalidos)
 
     return frentes
-
-
-# ============================================================
-# 6. CROWDING DISTANCE
-# ============================================================
 
 def calcular_crowding_distance(frente):
     """
@@ -266,9 +212,7 @@ def calcular_crowding_distance(frente):
         for individuo in frente:
             individuo["crowding"] = math.inf
         return
-
-    # Objetivo 1: minimizar volume.
-    # Objetivo 2: maximizar faturamento.
+    
     for indice_objetivo in (0, 1):
         ordenada = sorted(
             frente,
@@ -279,7 +223,6 @@ def calcular_crowding_distance(frente):
         maximo = ordenada[-1]["fit"][indice_objetivo]
         amplitude = maximo - minimo
 
-        # Os extremos recebem distância infinita para preservação.
         ordenada[0]["crowding"] = math.inf
         ordenada[-1]["crowding"] = math.inf
 
@@ -294,11 +237,6 @@ def calcular_crowding_distance(frente):
             anterior = ordenada[i - 1]["fit"][indice_objetivo]
             seguinte = ordenada[i + 1]["fit"][indice_objetivo]
             atual["crowding"] += (seguinte - anterior) / amplitude
-
-
-# ============================================================
-# 7. SELEÇÃO DOS PAIS POR TORNEIO
-# ============================================================
 
 def selecionar_pai(populacao):
     """Prefere menor rank e, em empate, maior crowding distance."""
@@ -316,11 +254,6 @@ def selecionar_pai(populacao):
 
     return random.choice([a, b])
 
-
-# ============================================================
-# 8. CRUZAMENTO E MUTAÇÃO
-# ============================================================
-
 def gerar_filho(pai1, pai2):
     """Aplica cruzamento de um ponto e mutação bit a bit."""
     cromossomo1 = pai1["chrom"]
@@ -337,11 +270,6 @@ def gerar_filho(pai1, pai2):
             cromossomo[i] = 1 - cromossomo[i]
 
     return criar_individuo(cromossomo)
-
-
-# ============================================================
-# 9. SELEÇÃO AMBIENTAL DA PRÓXIMA GERAÇÃO
-# ============================================================
 
 def selecionar_proxima_geracao(uniao, tamanho):
     """
@@ -372,22 +300,14 @@ def selecionar_proxima_geracao(uniao, tamanho):
             nova_populacao.extend(frente_ordenada[:vagas])
             break
 
-    # Em condições normais a população será completada com válidos.
-    # Esta proteção cobre casos degenerados, como todos os indivíduos inválidos.
     while len(nova_populacao) < tamanho:
         nova_populacao.append(criar_individuo())
 
-    # Atualiza rank e crowding para a seleção de pais da próxima geração.
     frentes_novas = ordenar_frentes(nova_populacao)
     for frente in frentes_novas:
         calcular_crowding_distance(frente)
 
     return nova_populacao
-
-
-# ============================================================
-# 10. EXECUÇÃO DO NSGA-II
-# ============================================================
 
 def executar_nsga2():
     populacao = [
@@ -425,17 +345,11 @@ def executar_nsga2():
     frente_final = ordenar_frentes(populacao)[0]
     frente_final = [ind for ind in frente_final if solucao_valida(ind)]
 
-    # Remove soluções duplicadas pelo cromossomo.
     unicos = {}
     for individuo in frente_final:
         unicos[tuple(individuo["chrom"])] = individuo
 
     return list(unicos.values())
-
-
-# ============================================================
-# 11. ORGANIZAÇÃO DOS RESULTADOS
-# ============================================================
 
 def montar_resultados(pareto):
     resultados = []
@@ -463,11 +377,6 @@ def montar_resultados(pareto):
     resultados.sort(key=lambda linha: linha["Volume (m³)"])
     return pd.DataFrame(resultados)
 
-
-# ============================================================
-# 12. EXIBIÇÃO, ANÁLISE E GRÁFICO
-# ============================================================
-
 def apresentar_resultados(pareto):
     if not pareto:
         print("\nNenhuma solução válida foi encontrada.")
@@ -479,24 +388,12 @@ def apresentar_resultados(pareto):
     pd.set_option("display.width", 180)
     pd.set_option("display.max_columns", None)
 
-    print("\n" + "=" * 80)
-    print("FRONTEIRA DE PARETO — SOLUÇÕES NÃO DOMINADAS")
-    print("=" * 80)
-    print(tabela.to_string(index=False, formatters={
-        "Volume (m³)": "{:.3f}".format,
-        "Faturamento (R$)": "R$ {:.2f}".format,
-        "Faturamento por m³ (R$/m³)": "R$ {:.2f}".format,
-    }))
-
-    # Alternativa compacta: menor volume entre as soluções encontradas.
     compacta = tabela.loc[tabela["Volume (m³)"].idxmin()]
 
-    # Alternativa de maior densidade de faturamento.
     alta_densidade = tabela.loc[
         tabela["Faturamento por m³ (R$/m³)"].idxmax()
     ]
 
-    # Alternativa de maior faturamento total.
     maior_faturamento = tabela.loc[tabela["Faturamento (R$)"].idxmax()]
 
     print("\n" + "=" * 80)
@@ -512,26 +409,12 @@ def apresentar_resultados(pareto):
     print("\n3. Maior faturamento total:")
     imprimir_alternativa(maior_faturamento)
 
-    print(
-        "\nInterpretação: essas alternativas podem ser diferentes. "
-        "A maior densidade de faturamento privilegia o retorno por m³; "
-        "o maior faturamento total privilegia a receita total; e a alternativa "
-        "compacta privilegia ocupar menos espaço. A escolha depende da prioridade "
-        "operacional, pois não existe necessariamente uma solução melhor em todos "
-        "os objetivos."
-    )
-
-    # Exporta a tabela para análise e inclusão no relatório.
-    
-
-    # Criar pasta e subpastas sem erro se já existirem
     Path("output").mkdir(parents=True, exist_ok=True)
 
     arquivo_saida = ARQUIVO_CSV.parent / "output/resultados_fronteira_pareto.csv"
     tabela.to_csv(arquivo_saida, index=False, encoding="utf-8-sig")
     print(f"\nTabela salva em: {arquivo_saida}")
 
-    # Gráfico da fronteira de Pareto.
     volumes = tabela["Volume (m³)"]
     faturamentos = tabela["Faturamento (R$)"]
 
